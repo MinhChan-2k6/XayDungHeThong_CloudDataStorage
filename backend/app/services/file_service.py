@@ -89,18 +89,31 @@ def hard_delete_file(user_id, item):
     db.session.commit()
 
 
+
 def hard_delete_folder(user_id, folder):
     children = descendants(folder, user_id)
     ids = [folder.id] + [child.id for child in children]
-    file_rows = db.session.scalars(select(File).where(File.user_id == user_id, File.folder_id.in_(ids))).all()
+
+    file_rows = db.session.scalars(
+        select(File).where(
+            File.user_id == user_id,
+            File.folder_id.in_(ids)
+        )
+    ).all()
+
     for item in file_rows:
         hard_delete_file(user_id, item)
-    # Delete leaves first; all objects already removed. Retry is safe after failures.
+
     user_lock(user_id)
+
     for child in reversed(children):
         db.session.delete(child)
+        db.session.flush()
+
     db.session.delete(folder)
+    db.session.flush()
     db.session.commit()
+
 
 
 def trash_view(user_id):

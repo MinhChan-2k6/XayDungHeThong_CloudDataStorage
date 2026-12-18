@@ -8,7 +8,9 @@ from app.services.quota_service import ensure_subscription
 from app.utils.errors import APIError, ok
 from app.utils.security import current_user, login_required
 from app.utils.validators import json_object, safe_name, password_check, iso
-
+from flask import request, Response
+from PIL import Image, ImageOps
+from io import BytesIO
 
 @api.patch('/users/me')
 @login_required
@@ -57,3 +59,87 @@ def summary():
               'subscription':{'plan_code':plan.code,'plan_name':plan.name,'expires_at':iso(subscription.expires_at)}}
     db.session.commit()
     return ok(result)
+
+
+@api.post('/users/me/avatar')
+@login_required
+def update_avatar():
+    file = request.files.get('avatar')
+
+    if not file or not file.filename:
+        raise APIError(
+            400, 'INVALID_FILE',
+            'Vui lòng chọn ảnh đại diện.'
+        )
+
+    raw = file.stream.read(2 * 1024 * 1024 + 1)
+
+    if len(raw) > 2 * 1024 * 1024:
+        raise APIError(
+            413, 'FILE_TOO_LARGE',
+            'Ảnh không được vượt quá 2 MB.'
+        )
+
+    try:
+        with Image.open(BytesIO(raw)) as image:
+            if image.format not in ('JPEG', 'PNG', 'WEBP'):
+                raise ValueError('Invalid format')
+
+            if image.width * image.height > 20000000:
+                raise ValueError('Image too large')
+
+            image = ImageOps.exif_transpose(image)
+            image = ImageOps.fit(
+                image.convert('RGB'),
+                (256, 256)
+            )
+
+            output = BytesIO()
+            image.save(output, format='JPEG', quality=85)
+
+    except Exception:
+        raise APIError(
+            422, 'INVALID_IMAGE',
+            'Ảnh không hợp lệ.'
+        )
+
+    user = current_user()
+    user.avatar = output.getvalue()
+
+    db.session.commit()
+
+    return ok({
+        'message': 'Đổi ảnh đại diện thành công.'
+    })
+
+
+@api.get('/users/me/avatar')
+@login_required
+def get_avatar():
+    user = current_user()
+
+    if not user.avatar:
+        raise APIError(
+            404, 'NOT_FOUND',
+            'Chưa có ảnh đại diện.'
+        )
+
+    return Response(
+        user.avatar,
+        mimetype='image/jpeg',
+        headers={'Cache-Control': 'no-store'}
+    )
+
+
+@api.delete('/users/me/avatar')
+@login_required
+def delete_avatar():
+    user = current_user()
+    user.avatar = None
+
+    db.session.commit()
+
+    return ok({
+        'message': 'Đã xóa ảnh đại diện.'
+    })
+
