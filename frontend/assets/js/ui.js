@@ -11,13 +11,13 @@
     if (!Number.isFinite(Number(bytes)) || Number(bytes) < 0) return '—';
     const size = Number(bytes); if (size < 1024) return `${size} B`;
     const unit = Math.min(Math.floor(Math.log(size) / Math.log(1024)), 4);
-    return `${(size / Math.pow(1024, unit)).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} ${['B','KB','MB','GB','TB'][unit]}`;
+    return `${(size / Math.pow(1024, unit)).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} ${['B', 'KB', 'MB', 'GB', 'TB'][unit]}`;
   };
   const fmtPrice = value => Number.isFinite(Number(value)) ? Number(value).toLocaleString('vi-VN') + 'đ' : '—';
   const fmtDate = value => {
     if (!value) return '—'; const d = new Date(value); return Number.isNaN(d.getTime()) ? '—' : new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium' }).format(d);
   };
-  const svg = name => { const s = document.createElementNS('http://www.w3.org/2000/svg','svg'); s.setAttribute('class','icon'); s.setAttribute('aria-hidden','true'); const u = document.createElementNS('http://www.w3.org/2000/svg','use'); u.setAttribute('href',`#icon-${name}`); s.append(u); return s; };
+  const svg = name => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'icon'); s.setAttribute('aria-hidden', 'true'); const u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', `#icon-${name}`); s.append(u); return s; };
   const isPreview = new URLSearchParams(window.location.search).get('preview') === '1';
   function notice(message, type = 'danger', selector = '#global-notice') {
     const output = $(selector); if (!output) return;
@@ -48,10 +48,10 @@
   async function initWorkspace() {
     if (!document.body.classList.contains('drive-page')) return null;
     const menu = $('#menu-toggle'), sidebar = $('#sidebar'), backdrop = $('#sidebar-backdrop');
-    const closeMenu = () => { sidebar.classList.remove('is-open'); backdrop.hidden = true; menu?.setAttribute('aria-expanded','false'); };
+    const closeMenu = () => { sidebar.classList.remove('is-open'); backdrop.hidden = true; menu?.setAttribute('aria-expanded', 'false'); };
     menu?.addEventListener('click', () => { const open = sidebar.classList.toggle('is-open'); backdrop.hidden = !open; menu.setAttribute('aria-expanded', String(open)); });
     backdrop?.addEventListener('click', closeMenu);
-    document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeMenu(); if (ev.key === '/' && !['INPUT','TEXTAREA'].includes(document.activeElement.tagName)) { ev.preventDefault(); $('#global-search')?.focus(); } });
+    document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeMenu(); if (ev.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) { ev.preventDefault(); $('#global-search')?.focus(); } });
     $('#global-search-form')?.addEventListener('submit', ev => {
       ev.preventDefault(); const query = $('#global-search')?.value.trim();
       window.location.href = 'files.html' + (query ? `?search=${encodeURIComponent(query)}` : '');
@@ -63,7 +63,7 @@
       if ($('#workspace-status')) $('#workspace-status').textContent = 'XEM GIAO DIỆN';
       if ($('#account')) $('#account').textContent = 'DS';
       // Preview intentionally has no real subscription or storage data.
-      $('#logout')?.setAttribute('disabled','true');
+      $('#logout')?.setAttribute('disabled', 'true');
       return { id: 'preview', full_name: 'Khách xem trước', role: 'user', preview: true };
     }
     try {
@@ -71,7 +71,35 @@
       const user = data?.user || data;
       if (!user?.id) throw new Error('API /auth/me thiếu dữ liệu tài khoản.');
       if ($('#workspace-status')) $('#workspace-status').textContent = user.full_name || user.email || '';
-      if ($('#account')) $('#account').textContent = (user.full_name || user.email || '?').trim().split(/\s+/).slice(-2).map(w=>w[0]?.toUpperCase() || '').join('');
+
+      // ===== HIỂN THỊ ẢNH ĐẠI DIỆN =====
+      if ($('#account')) {
+        const account = $('#account');
+
+        // Hiển thị chữ cái nếu chưa có avatar
+        account.textContent = (
+          user.full_name || user.email || '?'
+        ).trim().split(/\s+/).slice(-2)
+          .map(w => w[0]?.toUpperCase() || '').join('');
+
+        // Hiển thị ảnh nếu người dùng đã có avatar
+        if (user.has_avatar) {
+          const img = document.createElement('img');
+
+          img.alt = 'Ảnh đại diện';
+          img.style.width = '100%';
+          img.style.height = '100%';
+          img.style.objectFit = 'cover';
+          img.style.borderRadius = '50%';
+
+          img.onload = () => {
+            account.replaceChildren(img);
+          };
+
+          img.src = '/api/v1/users/me/avatar';
+        }
+      }
+      // ===== KẾT THÚC AVATAR =====
       // Admin navigation stays hidden in HTML until the server confirms role=admin.
       const adminLink = $('[data-nav="admin"]');
       if (adminLink) adminLink.hidden = user.role !== 'admin';
@@ -96,8 +124,8 @@
   // Homepage: preserve old animations, mobile navigation, but never fabricate API responses.
   if (document.querySelector('.site-header')) {
     const nav = $('#main-navigation'), toggle = $('.menu-toggle');
-    const closeMenu = () => { nav?.classList.remove('is-open'); toggle?.setAttribute('aria-expanded','false'); };
-    toggle?.addEventListener('click', () => { const open=nav.classList.toggle('is-open'); toggle.setAttribute('aria-expanded',String(open)); });
+    const closeMenu = () => { nav?.classList.remove('is-open'); toggle?.setAttribute('aria-expanded', 'false'); };
+    toggle?.addEventListener('click', () => { const open = nav.classList.toggle('is-open'); toggle.setAttribute('aria-expanded', String(open)); });
     nav?.addEventListener('click', ev => { if (ev.target.closest('a')) closeMenu(); });
     document.addEventListener('click', ev => { if (!ev.target.closest('.site-header')) closeMenu(); });
     const reveal = document.querySelectorAll('.reveal');
@@ -108,7 +136,7 @@
   }
   if ($('#logout')) $('#logout').addEventListener('click', async () => {
     if (isPreview) return;
-    try { await app.api.post('/auth/logout',{}); app.api.clearCsrf(); window.location.replace('login.html'); }
+    try { await app.api.post('/auth/logout', {}); app.api.clearCsrf(); window.location.replace('login.html'); }
     catch (error) { toast(errorMessage(error)); }
   });
   app.ui = Object.freeze({ $, el, svg, notice, toast, errorMessage, fmtBytes, fmtDate, fmtPrice, refreshQuota, updateQuota, isPreview, initWorkspace });
