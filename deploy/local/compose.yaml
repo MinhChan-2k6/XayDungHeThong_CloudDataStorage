@@ -1,0 +1,144 @@
+# From the repository root: docker compose up -d --build
+name: cloudds-v3
+services:
+  setup:
+    image: python:3.12-slim
+    restart: "no"
+    command: ["python", "-B", "/project/scripts/setup-local.py", "--runtime", "/runtime"]
+    volumes:
+      - ../../scripts/setup-local.py:/project/scripts/setup-local.py:ro
+      - ./:/project/deploy/local
+      - ../../garage/config:/project/garage/config
+      - mysql_config:/runtime/mysql
+      - garage_config:/runtime/garage
+      - backend_config:/runtime/backend
+
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+    environment:
+      MYSQL_DATABASE: cloudds
+      MYSQL_USER: cloudds_app
+      MYSQL_PASSWORD_FILE: /run/cloudds/password
+      MYSQL_ROOT_PASSWORD_FILE: /run/cloudds/root_password
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - mysql_config:/run/cloudds:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          MYSQL_PWD="$$(cat /run/cloudds/password)" mysql --protocol=TCP -h 127.0.0.1
+          -u "$${MYSQL_USER}" -D "$${MYSQL_DATABASE}" -e 'SELECT 1' >/dev/null 2>&1
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  garage:
+    # The upstream image contains only the static /garage binary.
+    # Add a shell to load the S3 credentials after setup has finished.
+    build:
+      context: ../../scripts
+      dockerfile_inline: |
+        FROM dxflrs/garage:v2.6.0 AS upstream
+        FROM alpine:3.22
+        COPY --from=upstream /garage /garage
+        RUN ["/garage", "--version"]
+    restart: unless-stopped
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+    environment:
+      GARAGE_CONFIG_FILE: /run/cloudds/garage.toml
+      GARAGE_RPC_SECRET_FILE: /run/cloudds/rpc
+      GARAGE_ADMIN_TOKEN_FILE: /run/cloudds/admin
+      GARAGE_DEFAULT_BUCKET: cloudds-files
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        GARAGE_DEFAULT_ACCESS_KEY=$$(cat /run/cloudds/access)
+        GARAGE_DEFAULT_SECRET_KEY=$$(cat /run/cloudds/secret)
+        export GARAGE_DEFAULT_ACCESS_KEY GARAGE_DEFAULT_SECRET_KEY
+        exec /garage server --single-node --default-bucket
+    ports:
+      - "127.0.0.1:${CLOUDDS_GARAGE_ADMIN_PORT:-3904}:3903"
+    volumes:
+      - garage_config:/run/cloudds:ro
+      - garage_meta:/var/lib/garage/meta
+      - garage_data:/var/lib/garage/data
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+
+  backend:
+    build:
+      context: ../../backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      garage:
+        condition: service_healthy
+    volumes:
+      - backend_config:/run/cloudds:ro
+    # Compose interpolates before setup runs. Read the generated keys at runtime.
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        SECRET_KEY=$$(cat /run/cloudds/flask)
+        db_password=$$(cat /run/cloudds/password)
+        DATABASE_URL="mysql+pymysql://cloudds_app:$${db_password}@mysql:3306/cloudds?charset=utf8mb4"
+        GARAGE_ACCESS_KEY=$$(cat /run/cloudds/access)
+        GARAGE_SECRET_KEY=$$(cat /run/cloudds/secret)
+        export SECRET_KEY DATABASE_URL GARAGE_ACCESS_KEY GARAGE_SECRET_KEY
+        exec sh /app/entrypoint.sh
+    environment:
+      COOKIE_SECURE: "false"
+      SERVE_FRONTEND: "false"
+      CHECK_GARAGE_HEALTH: "true"
+      GARAGE_ENDPOINT: http://garage:3900
+      GARAGE_REGION: garage
+      GARAGE_BUCKET: cloudds-files
+      VNPAY_TMN_CODE: "${CLOUDDS_VNPAY_TMN_CODE:-}"
+      VNPAY_HASH_SECRET: "${CLOUDDS_VNPAY_HASH_SECRET:-}"
+      VNPAY_PAYMENT_URL: "${CLOUDDS_VNPAY_PAYMENT_URL:-https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}"
+      VNPAY_RETURN_URL: "${CLOUDDS_VNPAY_RETURN_URL:-}"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=12).read()"]
+      interval: 10s
+      timeout: 15s
+      retries: 12
+      start_period: 90s
+
+  web:
+    build:
+      context: ../..
+      dockerfile: apache/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${CLOUDDS_WEB_PORT:-8080}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/v1/health"]
+      interval: 10s
+      timeout: 15s
+      retries: 10
+      start_period: 15s
+
+volumes:
+  mysql_data:
+  garage_meta:
+  garage_data:
+  mysql_config:
+  garage_config:
+  backend_config:

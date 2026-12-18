@@ -14,6 +14,7 @@ def get_bool(name, default=False):
 class Config:
     SECRET_KEY = os.getenv('SECRET_KEY', '')
     SERVE_FRONTEND = get_bool('SERVE_FRONTEND', False)
+    CHECK_GARAGE_HEALTH = get_bool('CHECK_GARAGE_HEALTH', False)
     SQLALCHEMY_DATABASE_URI = os.getenv('DATABASE_URL', '')
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {'pool_pre_ping': True, 'pool_recycle': 1800}
