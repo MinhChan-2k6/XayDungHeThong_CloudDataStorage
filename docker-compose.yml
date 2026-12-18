@@ -1,0 +1,31 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: cloudds_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: cloudds
+    ports:
+      - "3307:3306"
+    volumes:
+      - cloudds_mysql_data:/var/lib/mysql
+
+  garage:
+    image: dxflrs/garage:v1.0.1
+    container_name: cloudds_garage
+    restart: unless-stopped
+    ports:
+      - "3910:3900"
+      - "3911:3901"
+      - "3912:3902"
+      - "3913:3903"
+    volumes:
+      - ./garage/config/garage.local.toml:/etc/garage.toml
+      - cloudds_garage_meta:/var/lib/garage/meta
+      - cloudds_garage_data:/var/lib/garage/data
+
+volumes:
+  cloudds_mysql_data:
+  cloudds_garage_meta:
+  cloudds_garage_data:

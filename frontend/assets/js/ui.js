@@ -116,7 +116,7 @@
       }
       return user;
     } catch (error) {
-      if (error.status === 401) { const next = new URL(window.location.href).pathname.split('/').pop(); window.location.replace(`login.html?next=${encodeURIComponent(next)}`); return null; }
+      if (error.status === 401) { const next = new URL(window.location.href).pathname.split('/').pop(); window.location.replace(`/index.html?next=${encodeURIComponent(next)}`); return null; }
       notice('Không thể kiểm tra phiên đăng nhập: ' + errorMessage(error) + ' Hãy thử tải lại trang.', 'danger');
       return null;
     }
@@ -136,7 +136,7 @@
   }
   if ($('#logout')) $('#logout').addEventListener('click', async () => {
     if (isPreview) return;
-    try { await app.api.post('/auth/logout', {}); app.api.clearCsrf(); window.location.replace('login.html'); }
+    try { await app.api.post('/auth/logout',{}); app.api.clearCsrf(); window.location.replace('/index.html'); }
     catch (error) { toast(errorMessage(error)); }
   });
   app.ui = Object.freeze({ $, el, svg, notice, toast, errorMessage, fmtBytes, fmtDate, fmtPrice, refreshQuota, updateQuota, isPreview, initWorkspace });

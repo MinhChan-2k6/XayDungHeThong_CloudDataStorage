@@ -241,3 +241,24 @@ h1, h2, h3 { line-height: 1.2; }
 #home-plans .plan-capacity strong { font-size:clamp(30px,3.2vw,43px); letter-spacing:-1px; }
 #home-plans .plan-price { white-space:normal; }
 #home-plans .check-list li span:first-child { color:#5a8356; margin-right:7px; }
+
+
+/* Nút bấm thương hiệu CloudDS */
+.btn-brand {
+  background-color: var(--color-ink);
+  color: #fff !important;
+  border: none;
+  border-radius: 10px;
+  padding: 0.6rem 1rem;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.btn-brand:hover {
+  background-color: #1f4f47;
+}

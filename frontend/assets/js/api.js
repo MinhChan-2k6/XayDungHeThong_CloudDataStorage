@@ -87,15 +87,79 @@
     try { const link = document.createElement('a'); link.href = url; link.download = safeName; document.body.append(link); link.click(); link.remove(); }
     finally { setTimeout(() => URL.revokeObjectURL(url), 30000); }
   }
+  
   const app = window.CloudDS = window.CloudDS || {};
+
+  const get = (path, options) => raw(path, options);
+  const post = (path, body) =>
+    raw(path, { method: 'POST', body: body ?? {} });
+  const patch = (path, body) =>
+    raw(path, { method: 'PATCH', body });
+  const del = path =>
+    raw(path, { method: 'DELETE' });
+  const upload = (path, formData) =>
+    raw(path, { method: 'POST', body: formData });
+
+  const queryPath = (path, params) => {
+    const query = qs(params);
+    return query ? `${path}?${query}` : path;
+  };
+
   app.api = Object.freeze({
-    base: BASE, ApiError, qs, csrf, clearCsrf: () => { csrfToken = null; },
-    get: (path, options) => raw(path, options),
+    base: BASE,
+    ApiError,
+    qs,
+    csrf,
+    clearCsrf: () => { csrfToken = null; },
+
+    get,
     page: path => raw(path, { withMeta: true }),
-    post: (path, body) => raw(path, { method: 'POST', body: body ?? {} }),
-    patch: (path, body) => raw(path, { method: 'PATCH', body }),
-    delete: path => raw(path, { method: 'DELETE' }),
-    upload: (path, formData) => raw(path, { method: 'POST', body: formData }),
+    post,
+    patch,
+    delete: del,
+    upload,
     download,
+
+    folders: {
+      list: params => get(queryPath('/folders', params)),
+      get: id => get(`/folders/${id}`),
+      create: body => post('/folders', body),
+      rename: (id, body) => patch(`/folders/${id}`, body),
+      update: (id, body) => patch(`/folders/${id}`, body),
+      delete: id => del(`/folders/${id}`),
+      remove: id => del(`/folders/${id}`)
+    },
+
+    files: {
+      list: params => get(queryPath('/files', params)),
+      get: id => get(`/files/${id}`),
+      upload: formData => upload('/files', formData),
+      rename: (id, body) => patch(`/files/${id}`, body),
+      update: (id, body) => patch(`/files/${id}`, body),
+      delete: id => del(`/files/${id}`),
+      remove: id => del(`/files/${id}`),
+      downloadUrl: id => `/api/v1/files/${id}/download`
+    },
+
+    trash: {
+      list: () => get('/trash'),
+      restore: (type, id) =>
+        post(`/trash/${type}/${id}/restore`),
+      purge: (type, id) =>
+        del(`/trash/${type}/${id}`),
+      empty: () => del('/trash')
+    },
+
+    plans: {
+      list: () => get('/plans')
+    },
+
+    billing: {
+      subscriptions: () => get('/billing/subscriptions'),
+      payments: () => get('/billing/payments'),
+      checkout: body => post('/billing/checkout', body)
+    }
   });
 })();
+
+
