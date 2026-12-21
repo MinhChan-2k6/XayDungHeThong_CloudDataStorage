@@ -13,6 +13,7 @@ class File(db.Model):
     size_bytes = db.Column(POS_BIG, nullable=False)
     mime_type = db.Column(db.String(255), nullable=False, default='application/octet-stream')
     storage_state = db.Column(db.String(16), nullable=False, default='ready')
+    last_accessed_at = db.Column(DATETIME6, nullable=True)
     deleted_at = db.Column(DATETIME6)
     active_parent = db.Column(db.CHAR(36), db.Computed("CASE WHEN deleted_at IS NULL THEN COALESCE(folder_id, 'root') ELSE NULL END", persisted=True))
     active_name = db.Column(db.String(255), db.Computed("CASE WHEN deleted_at IS NULL THEN LOWER(name) ELSE NULL END", persisted=True))
@@ -22,6 +23,7 @@ class File(db.Model):
         db.UniqueConstraint('object_key', name='uq_files_object_key'),
         db.UniqueConstraint('user_id', 'active_parent', 'active_name', name='uq_file_active_name'),
         db.ForeignKeyConstraint(['user_id', 'folder_id'], ['folders.user_id', 'folders.id'], name='fk_file_owner_folder', ondelete='RESTRICT'),
+        db.Index('ix_file_owner_access', 'user_id', 'last_accessed_at', 'id'),
         db.Index('ix_file_owner_folder_deleted', 'user_id', 'folder_id', 'deleted_at'),
         db.CheckConstraint('size_bytes >= 0', name='ck_file_size_positive'),
     )

@@ -1,8 +1,9 @@
 import mimetypes
 import uuid
 from urllib.parse import quote
-from flask import request, Response, stream_with_context
-from sqlalchemy import select, func
+from flask import request, Response, stream_with_context, current_app
+from sqlalchemy import select, func, update
+from sqlalchemy.exc import SQLAlchemyError
 from app.extensions import db
 from app.models import File, Folder
 from app.models.user import utcnow
@@ -70,7 +71,6 @@ def upload_file():
         stream.seek(0)
     except (OSError,AttributeError):
         raise APIError(422,'INVALID_FIELD','Không đọc được dung lượng tệp.')
-    from flask import current_app
     if size>current_app.config['MAX_FILE_SIZE']:
         raise APIError(413,'FILE_TOO_LARGE','Tệp vượt giới hạn 100 MB.')
     if size<0:
@@ -110,11 +110,54 @@ def upload_file():
     return ok(result,201)
 
 
+@api.get('/files/recent')
+@login_required
+def recent_files():
+    user_id = current_user().id
+    query = select(File).where(
+        File.user_id == user_id, File.deleted_at.is_(None),
+        File.storage_state == 'ready', File.last_accessed_at.is_not(None)
+    ).order_by(File.last_accessed_at.desc(), File.id.desc())
+    # A trashed folder hides all descendants without changing each file row.
+    result = []
+    offset = 0
+    while len(result) < 5:
+        batch = db.session.scalars(query.offset(offset).limit(20)).all()
+        for item in batch:
+            if item.folder_id:
+                folder = db.session.get(Folder, item.folder_id)
+                if not folder or folder.user_id != user_id or folder_is_trashed(folder):
+                    continue
+            result.append(dict(item.to_dict(), last_accessed_at=iso(item.last_accessed_at)))
+            if len(result) == 5:
+                break
+        if len(batch) < 20:
+            break
+        offset += len(batch)
+    return ok(result)
+
+
+def record_access(record):
+    if request.method != 'GET':
+        return
+    # A read must not change the file modification date.
+    try:
+        db.session.execute(update(File).where(
+            File.id == record.id, File.user_id == record.user_id
+        ).values(last_accessed_at=utcnow(), updated_at=File.updated_at))
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.warning('Could not record file access', exc_info=True)
+
+
 @api.get('/files/<file_id>')
 @login_required
 def file_detail(file_id):
     record=file_for_user(current_user().id,require_uuid(file_id))
-    return ok(record.to_dict())
+    data = record.to_dict()
+    record_access(record)
+    return ok(data)
 
 
 @api.get('/files/<file_id>/download')
@@ -122,6 +165,9 @@ def file_detail(file_id):
 def download_file(file_id):
     record=file_for_user(current_user().id,require_uuid(file_id))
     body=garage_service.stream_object(record.object_key)
+    filename, size = record.name, record.size_bytes
+    record_access(record)
+
     def chunks():
         try:
             while True:
@@ -131,10 +177,10 @@ def download_file(file_id):
                 yield chunk
         finally:
             body.close()
-    disposition="attachment; filename=download; filename*=UTF-8''"+quote(record.name,safe='')
+    disposition="attachment; filename=download; filename*=UTF-8''"+quote(filename,safe='')
     resp=Response(stream_with_context(chunks()),mimetype='application/octet-stream')
     resp.headers['Content-Disposition']=disposition
-    resp.headers['Content-Length']=str(record.size_bytes)
+    resp.headers['Content-Length']=str(size)
     resp.headers['Cache-Control']='private, no-store'
     return resp
 

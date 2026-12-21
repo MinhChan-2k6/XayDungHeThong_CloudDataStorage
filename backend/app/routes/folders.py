@@ -94,3 +94,24 @@ def folder_breadcrumb(folder_id):
         current_id = folder.parent_id
     ancestors.reverse()
     return ok(ancestors)
+
+
+@api.post('/folders/resolve')
+@login_required
+def resolve_folder_path():
+    # Resolve a pasted path in one request, including paths too long for a URL.
+    user_id = current_user().id
+    path = json_object().get('path')
+    if not isinstance(path, str) or not path.strip():
+        raise APIError(422, 'INVALID_FIELD', 'Vui lòng nhập đường dẫn thư mục.')
+    current = None
+    for segment in path.strip().split('/'):
+        if not segment:
+            continue
+        name = safe_name(segment)
+        current = db.session.scalar(select(Folder.id).where(
+            Folder.user_id == user_id, Folder.parent_id == current,
+            Folder.name == name, Folder.deleted_at.is_(None)))
+        if current is None:
+            raise APIError(404, 'RESOURCE_NOT_FOUND', f'Không tìm thấy thư mục “{name}”.')
+    return ok({'id': current or 'root'})

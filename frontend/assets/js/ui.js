@@ -18,7 +18,6 @@
     if (!value) return '—'; const d = new Date(value); return Number.isNaN(d.getTime()) ? '—' : new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium' }).format(d);
   };
   const svg = name => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'icon'); s.setAttribute('aria-hidden', 'true'); const u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', `#icon-${name}`); s.append(u); return s; };
-  const isPreview = new URLSearchParams(window.location.search).get('preview') === '1';
   function notice(message, type = 'danger', selector = '#global-notice') {
     const output = $(selector); if (!output) return;
     output.textContent = message; output.className = `alert alert-${type}`; output.hidden = !message;
@@ -45,6 +44,22 @@
     updateQuota(summary.storage, summary.subscription?.plan_name || summary.subscription?.plan_code);
     return summary;
   }
+  // Older workspace HTML can still have a link to the public landing page.
+  const workspaceHome = $('.drive-brand a.brand');
+  if (workspaceHome) {
+    const dashboard = '/pages/dashboard.html';
+    workspaceHome.href = dashboard;
+    if (workspaceHome.id === 'workspace-home') {
+      // Handle the whole logo, including its SVG. Keep native new-tab gestures.
+      workspaceHome.addEventListener('click', event => {
+        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        event.stopPropagation();
+        window.location.assign(dashboard);
+      }, true);
+    }
+  }
+
   async function initWorkspace() {
     if (!document.body.classList.contains('drive-page')) return null;
     const menu = $('#menu-toggle'), sidebar = $('#sidebar'), backdrop = $('#sidebar-backdrop');
@@ -58,14 +73,6 @@
     });
     const search = new URLSearchParams(window.location.search).get('search');
     if (search && $('#global-search')) $('#global-search').value = search;
-    if (isPreview) {
-      notice('Đang xem giao diện thử nghiệm. Chưa có tài khoản thật hoặc dữ liệu trên máy chủ; các thao tác lưu và thanh toán không hoạt động trong chế độ này.', 'warning');
-      if ($('#workspace-status')) $('#workspace-status').textContent = 'XEM GIAO DIỆN';
-      if ($('#account')) $('#account').textContent = 'DS';
-      // Preview intentionally has no real subscription or storage data.
-      $('#logout')?.setAttribute('disabled', 'true');
-      return { id: 'preview', full_name: 'Khách xem trước', role: 'user', preview: true };
-    }
     try {
       const data = await app.api.get('/auth/me');
       const user = data?.user || data;
@@ -114,9 +121,28 @@
         }
         notice('Không thể tải thông tin dung lượng: ' + errorMessage(error));
       }
+      // These pages can be restored from the browser cache after logout.
+      if (['dashboard','files','trash','profile'].includes(document.body.dataset.page)) {
+        window.addEventListener('pageshow', async event => {
+          if (!event.persisted) return;
+          try {
+            const current = await app.api.get('/auth/me');
+            if (current.user?.id !== user.id) location.reload();
+          } catch {
+            location.reload();
+          }
+        });
+      }
       return user;
     } catch (error) {
-      if (error.status === 401) { const next = new URL(window.location.href).pathname.split('/').pop(); window.location.replace(`/index.html?next=${encodeURIComponent(next)}`); return null; }
+      if (error.status === 401) {
+        const next = location.pathname.split('/').pop();
+        const params = new URLSearchParams({next});
+        const orderId = new URLSearchParams(location.search).get('order_id');
+        if (orderId) params.set('order_id', orderId);
+        location.replace('login.html?' + params);
+        return null;
+      }
       notice('Không thể kiểm tra phiên đăng nhập: ' + errorMessage(error) + ' Hãy thử tải lại trang.', 'danger');
       return null;
     }
@@ -135,9 +161,8 @@
     }
   }
   if ($('#logout')) $('#logout').addEventListener('click', async () => {
-    if (isPreview) return;
     try { await app.api.post('/auth/logout',{}); app.api.clearCsrf(); window.location.replace('/index.html'); }
     catch (error) { toast(errorMessage(error)); }
   });
-  app.ui = Object.freeze({ $, el, svg, notice, toast, errorMessage, fmtBytes, fmtDate, fmtPrice, refreshQuota, updateQuota, isPreview, initWorkspace });
+  app.ui = Object.freeze({ $, el, svg, notice, toast, errorMessage, fmtBytes, fmtDate, fmtPrice, refreshQuota, updateQuota, initWorkspace });
 })();

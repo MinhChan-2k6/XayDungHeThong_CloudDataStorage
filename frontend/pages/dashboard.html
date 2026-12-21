@@ -5,12 +5,12 @@
   <meta name="theme-color" content="#173b35"><title>Tổng quan — CloudDS</title>
   <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/vendor/bootstrap/bootstrap.min.css">
-  <link rel="stylesheet" href="../assets/css/main.css">
+  <link rel="stylesheet" href="../assets/css/main.css?v=10">
   <link rel="stylesheet" href="../assets/css/components.css">
-  <link rel="stylesheet" href="../assets/css/dashboard.css">
-  <script src="../assets/js/api.js" defer></script><script src="../assets/js/ui.js" defer></script>
+  <link rel="stylesheet" href="../assets/css/dashboard.css?v=18">
+  <script src="../assets/js/api.js?v=10" defer></script><script src="../assets/js/ui.js?v=18" defer></script>
   
-  <script src="../assets/js/dashboard.js" defer></script>
+  <script src="../assets/js/dashboard.js?v=15" defer></script>
 </head>
 <body class="drive-page" data-page="dashboard">
   <a class="skip-link" href="#workspace">Đến nội dung chính</a>
@@ -18,7 +18,7 @@
   <header class="drive-header">
     <div class="drive-brand">
       <button class="icon-button mobile-menu" id="menu-toggle" type="button" aria-label="Mở menu" aria-expanded="false" aria-controls="sidebar"><svg class="icon" aria-hidden="true"><use href="#icon-menu"></use></svg></button>
-      <a href="../index.html" class="brand" aria-label="CloudDS trang chủ"><span class="brand-logo"><svg class="icon" aria-hidden="true"><use href="#icon-cloud"></use></svg></span>CloudDS<span class="brand-period">.</span></a>
+      <a href="/pages/dashboard.html" class="brand" aria-label="CloudDS trang chủ"><span class="brand-logo"><svg class="icon" aria-hidden="true"><use href="#icon-cloud"></use></svg></span>CloudDS<span class="brand-period">.</span></a>
     </div>
     <form class="search-box" role="search" id="global-search-form"><svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg><input id="global-search" type="search" placeholder="Tìm tệp hoặc thư mục…" aria-label="Tìm tệp và thư mục"><kbd>/</kbd></form>
     <div class="header-actions"><span class="workspace-status" id="workspace-status" aria-live="polite"></span><a class="avatar" id="account" href="profile.html" aria-label="Thông tin tài khoản">?</a><button class="icon-button" id="logout" type="button" title="Đăng xuất" aria-label="Đăng xuất"><svg class="icon" aria-hidden="true"><use href="#icon-logout"></use></svg></button></div>
@@ -47,7 +47,7 @@
     
 <section class="welcome-banner"><div><span class="banner-label">CHÀO MỪNG ĐẾN CLOUDDS</span><h2>Gọn gàng hơn.<br>Lưu trữ dễ dàng hơn.</h2><p id="greeting">Không gian lưu trữ riêng tư dành cho bạn.</p><a class="banner-link" href="files.html">Mở tệp của tôi <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg></a></div><div class="banner-art" aria-hidden="true"><span class="art-orbit"></span><span class="art-file"><svg class="icon" aria-hidden="true"><use href="#icon-file"></use></svg><small>Tài liệu</small><b>DS</b></span><span class="art-folder"><svg class="icon" aria-hidden="true"><use href="#icon-folder"></use></svg><small>CloudDS</small></span><span class="art-check"><svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg></span></div></section>
 <div class="summary-grid" id="summary-cards" aria-live="polite"><article class="summary-card"><small>Đã sử dụng</small><strong id="summary-used">—</strong></article><article class="summary-card"><small>Tổng dung lượng</small><strong id="summary-total">—</strong></article><article class="summary-card"><small>Số tệp</small><strong id="summary-files">—</strong></article><article class="summary-card"><small>Số thư mục</small><strong id="summary-folders">—</strong></article></div>
-<section class="files-section"><div class="section-row"><h2>Tệp ở thư mục gốc</h2><a class="subtle-link" href="files.html">Xem tất cả <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg></a></div><div class="file-list" id="recent-files"><p class="content-muted">Đang tải dữ liệu…</p></div></section>
+<section class="files-section"><div class="section-row"><h2>Tệp vừa truy cập gần đây</h2><a class="subtle-link" href="files.html">Xem tất cả <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg></a></div><div class="file-list" id="recent-files"><p class="content-muted">Đang tải dữ liệu…</p></div></section>
 
     <p class="workspace-footnote">CloudDS · Một nơi cho mọi tệp của bạn.</p>
   </main>

@@ -155,9 +155,10 @@
     },
 
     billing: {
-      subscriptions: () => get('/billing/subscriptions'),
-      payments: () => get('/billing/payments'),
-      checkout: body => post('/billing/checkout', body)
+      subscription: () => get('/billing/subscription'),
+      order: id => get('/billing/orders/' + encodeURIComponent(id)),
+      invoice: id => get('/billing/invoices/' + encodeURIComponent(id)),
+      checkout: body => post('/payments/vnpay/checkout', body)
     }
   });
 })();

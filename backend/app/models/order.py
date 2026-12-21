@@ -13,10 +13,13 @@ class Order(db.Model):
     quota_bytes = db.Column(POS_BIG, nullable=False)
     duration_days = db.Column(POS_INT, nullable=False)
     status = db.Column(db.String(16), nullable=False, default='pending')
+    pending_user_id = db.Column(db.CHAR(36), db.Computed(
+        "CASE WHEN status = 'pending' THEN user_id ELSE NULL END", persisted=False))
     created_at = db.Column(DATETIME6, nullable=False, default=utcnow)
     updated_at = db.Column(DATETIME6, nullable=False, default=utcnow, onupdate=utcnow)
     paid_at = db.Column(DATETIME6)
-    __table_args__ = (db.UniqueConstraint('order_code',name='uq_orders_order_code'),
+    __table_args__ = (db.Index('uq_orders_pending_user', 'pending_user_id', unique=True),
+                      db.UniqueConstraint('order_code',name='uq_orders_order_code'),
                       db.UniqueConstraint('user_id','id',name='uq_order_user_id'),
                       db.Index('ix_order_user_created','user_id','created_at'))
     def to_dict(self, plan_name=None):

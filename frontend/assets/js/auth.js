@@ -5,6 +5,38 @@
   const page = document.body.dataset.authPage;
   const year = document.querySelector("#current-year");
   if (year) year.textContent = String(new Date().getFullYear());
+  function loginDestination(user) {
+    if (user.role === 'admin') return 'admin.html?v=9';
+    const params = new URLSearchParams(location.search);
+    const next = params.get('next');
+    const allowed = ['dashboard.html','files.html','trash.html','plans.html','checkout.html','payment-result.html','billing.html','profile.html'];
+    const target = allowed.includes(next) ? next : 'dashboard.html';
+    const orderId = params.get('order_id');
+    if (orderId && ['checkout.html','payment-result.html'].includes(target)) {
+      return target + '?order_id=' + encodeURIComponent(orderId);
+    }
+    return target;
+  }
+
+  // Only the server can confirm a valid session. Keep public pages usable offline.
+  async function resumeSession() {
+    try {
+      const {user} = await window.CloudDS.api.get('/auth/me');
+      if (!user?.id || user.status !== 'active') return;
+      const dashboard = '/pages/dashboard.html';
+      document.querySelectorAll('a.brand').forEach(link => { link.href = dashboard; });
+      const target = page === 'login' ? loginDestination(user) : dashboard;
+      window.location.replace(target);
+    } catch {
+      // No valid session or the server is unavailable. Stay on the public page.
+    }
+  }
+  if (page === 'login' || page === 'register' || document.querySelector('.site-header')) {
+    resumeSession();
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) resumeSession();
+    });
+  }
   if (!form || !["register", "login"].includes(page)) return;
 
   const fields = Object.fromEntries([...form.querySelectorAll("input")].map((el) => [el.id, el]));
@@ -29,6 +61,11 @@
       case "name":
         if (!trimmed) return "Vui lòng nhập họ và tên.";
         if (Array.from(trimmed).length < 2 || Array.from(trimmed).length > 80) return "Họ và tên cần từ 2 đến 80 ký tự.";
+        return "";
+      case "username":
+        // Đăng nhập chấp nhận tên tài khoản local hoặc email. Máy chủ xác thực cả hai.
+        if (!trimmed) return "Vui lòng nhập tên đăng nhập hoặc email.";
+        if (trimmed.length > 254) return "Tên đăng nhập hoặc email quá dài.";
         return "";
       case "email":
         if (!trimmed) return "Vui lòng nhập email.";
@@ -121,10 +158,10 @@
     try {
       const data = isRegister
         ? { full_name: fields.name.value.trim().replace(/\s+/g, " "), email: fields.email.value.trim().toLowerCase(), password: fields.password.value }
-        : { email: fields.email.value.trim().toLowerCase(), password: fields.password.value };
-      await (isRegister ? window.CloudDS.api.post("/auth/register", data) : window.CloudDS.api.post("/auth/login", data));
+        : { email: fields.username.value.trim().toLowerCase(), password: fields.password.value };
+      const result = await (isRegister ? window.CloudDS.api.post("/auth/register", data) : window.CloudDS.api.post("/auth/login", data));
       // Only proceed after the real server confirms registration/sign-in.
-      if (!isRegister) { window.CloudDS.api.clearCsrf(); await window.CloudDS.api.csrf(true); }
+      if (!isRegister) window.CloudDS.api.clearCsrf();
       if (fields.password) fields.password.value = "";
       if (fields.confirmPassword) fields.confirmPassword.value = "";
       document.querySelector("#auth-form-content").hidden = true;
@@ -132,9 +169,9 @@
       success.hidden = false;
       success.focus();
       if (!isRegister) {
-        const next = new URLSearchParams(location.search).get('next');
-        const safeNext = ['dashboard.html','files.html','trash.html','plans.html','checkout.html','billing.html','profile.html','admin.html'].includes(next) ? next : 'dashboard.html';
-        window.location.assign(safeNext);
+        const destination = loginDestination(result.user);
+        success.querySelector('a').href = destination;
+        window.location.replace(destination);
       }
     } catch (error) {
       Object.entries(error.details?.fields || {}).forEach(([key, text]) => {

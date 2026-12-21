@@ -1,60 +1,134 @@
-/** Order confirmation and payment-result polling. Never trusts redirect params as paid status. */
+/** Only the owner's stored order determines the outcome. */
 (() => {
   'use strict';
-  const app=window.CloudDS,api=app.api,ui=app.ui,$=ui.$;
-  const params=new URLSearchParams(location.search);
-  const orderId=params.get('order_id');
-  async function loadOrder(){
-    if(!orderId){throw new Error('Đường dẫn thiếu mã đơn hàng. Hãy chọn gói dịch vụ trước.');}
-    const order=await api.get(`/billing/orders/${encodeURIComponent(orderId)}`);
-    if (!order?.id) throw new Error('Máy chủ không trả thông tin đơn hàng.');
-    return order;
+  const {api, ui, billingUI} = window.CloudDS;
+  const {$, el, fmtPrice, fmtDate, errorMessage} = ui;
+  const {describe, line, link, receiptButton} = billingUI;
+  const orderId = new URLSearchParams(location.search).get('order_id');
+  const resultPage = document.body.dataset.page === 'payment-result';
+  const historyLink = () => link('Lịch sử thanh toán', 'billing.html');
+  const resultUrl = 'payment-result.html?order_id=' + encodeURIComponent(orderId);
+  function details(order) {
+    const rows = [line('Gói dịch vụ', order.plan_name), line('Số tiền', fmtPrice(order.amount_vnd)),
+      line('Mã đơn hàng', order.order_code), line('Ngày tạo', fmtDate(order.created_at))];
+    if (order.paid_at) rows.push(line('Ngày thanh toán', fmtDate(order.paid_at)));
+    return rows;
   }
-  async function checkout(user){
-    const button=$('#pay-button');
-    try{
-      if(user.preview){$('#checkout-summary').textContent='Chế độ xem giao diện, chưa có đơn hàng.';return;}
-      const order=await loadOrder();
-      const content=$('#checkout-summary');content.replaceChildren();
-      for(const [label,value] of [
-        ['Mã đơn hàng',order.id],['Gói đã chọn',order.plan?.name||order.plan_name||order.plan_id],
-        ['Số tiền',ui.fmtPrice(order.amount_vnd)],['Trạng thái',order.status],['Ngày tạo',ui.fmtDate(order.created_at)]
-      ]){
-        const line=ui.el('div','checkout-line');line.append(ui.el('span','',label),ui.el('strong','',value||'—'));content.append(line);
-      }
-      if(order.status!=='pending'){
-        button.disabled=true;button.textContent=`Đơn hàng ${order.status||'không còn chờ thanh toán'}`;
-        return;
-      }
-      button.disabled=false;
-      button.addEventListener('click',async()=>{
-        button.disabled=true;button.textContent='Đang kết nối VNPay…';
-        try{
-          const result=await api.post('/payments/vnpay/checkout',{order_id:order.id});
-          const url=new URL(result.checkout_url);
-          if(url.protocol!=='https:' || !/\.vnpayment\.vn$/i.test(url.hostname)) throw new Error('Backend trả về URL thanh toán VNPay không hợp lệ.');
-          window.location.assign(url.href);
-        }catch(error){ui.notice(ui.errorMessage(error),'danger','#checkout-error');button.disabled=false;button.textContent='Thanh toán bằng VNPay Sandbox';}
-      });
-    }catch(error){ui.notice(ui.errorMessage(error),'danger','#checkout-error');$('#checkout-summary').replaceChildren();}
-  }
-  async function paymentResult(user){
-    const root=$('#payment-result-status');
-    async function refresh(){
-      if(user.preview){root.replaceChildren(ui.el('h2','','Không có dữ liệu thanh toán trong chế độ xem giao diện.'));return;}
-      try{
-        const order=await loadOrder();
-        const heading=order.status==='paid'?'Thanh toán thành công':order.status==='pending'?'Đơn đang chờ xác nhận':order.status==='failed'?'Thanh toán không thành công':order.status==='cancelled'?'Đơn hàng đã hủy':'Trạng thái đơn hàng';
-        root.replaceChildren(ui.el('h2','',heading),ui.el('p','',`Trạng thái ghi nhận trên server: ${order.status||'—'}. Mã đơn: ${order.id}.`));
-        if(order.status==='paid') await ui.refreshQuota().catch(()=>{});
-      }catch(error){root.replaceChildren(ui.el('h2','','Chưa thể kiểm tra đơn hàng'),ui.el('p','content-error',ui.errorMessage(error)));}
+  // Validate the destination without modifying the signed query or displaying it in errors.
+  function checkoutUrl(raw) {
+    let url;
+    try { url = new URL(raw); }
+    catch { throw new Error('[VNP01] Máy chủ chưa trả về đường dẫn thanh toán hợp lệ.'); }
+    const sandboxOrigins = ['https://sandbox.vnpaytest.vn', 'https://sandbox.vnpayment.vn'];
+    if (!sandboxOrigins.includes(url.origin) || url.username || url.password) {
+      throw new Error('[VNP02] Hãy kiểm tra giao thức HTTPS và tên miền Sandbox trong CLOUDDS_VNPAY_PAYMENT_URL.');
     }
-    $('#refresh-order').addEventListener('click',refresh);
-    await refresh();
+    if (url.pathname !== '/paymentv2/vpcpay.html' || url.hash) {
+      throw new Error('[VNP03] Đường dẫn cổng thanh toán phải kết thúc bằng /paymentv2/vpcpay.html trước dấu hỏi.');
+    }
+    if (!url.searchParams.get('vnp_TxnRef')) {
+      throw new Error('[VNP04] Đường dẫn thiếu mã giao dịch vnp_TxnRef. Kiểm tra backend CloudDS.');
+    }
+    if (!url.searchParams.get('vnp_SecureHash')) {
+      throw new Error('[VNP05] Đường dẫn thiếu chữ ký vnp_SecureHash. Kiểm tra backend CloudDS.');
+    }
+    return url;
   }
-  (async()=>{
-    if(!['checkout','payment-result'].includes(document.body.dataset.page))return;
-    const user=await ui.initWorkspace();if(!user)return;
-    if(document.body.dataset.page==='checkout')checkout(user);else paymentResult(user);
+  async function checkout() {
+    const pay = $('#pay-button');
+    const summary = $('#checkout-summary');
+    const actions = $('#checkout-actions');
+    actions.replaceChildren(historyLink());
+    try {
+      const order = await api.billing.order(orderId);
+      const info = describe(order);
+      summary.replaceChildren(...details(order), line('Trạng thái', info.label), el('p','payment-hint', info.hint));
+      if (order.invoice_id) actions.prepend(receiptButton(order.invoice_id));
+      if (!info.action) return;
+      pay.disabled = false;
+      const original = info.state === 'waiting' ? 'Mở lại phiên VNPay' : 'Thanh toán bằng VNPay Sandbox';
+      pay.textContent = original;
+      actions.prepend(pay, link('Xem trạng thái', resultUrl));
+      billingUI.addCancel(actions, order, () => location.replace(resultUrl));
+      pay.onclick = async () => {
+        if (pay.disabled) return;
+        if (info.state === 'unconfirmed' &&
+            !confirm('Chỉ tạo phiên mới nếu bạn đã kiểm tra và chưa bị trừ tiền. Bạn muốn tiếp tục?')) return;
+        ui.notice('', 'danger', '#checkout-error');
+        pay.disabled = true;
+        pay.textContent = 'Đang kết nối VNPay…';
+        try {
+          const response = await api.billing.checkout({order_id:order.id, plan_id:order.plan_id, amount_vnd:order.amount_vnd});
+          const url = checkoutUrl(response?.checkout_url);
+          location.assign(url.href);
+        } catch (error) {
+          if (error.code === 'ORDER_CHANGED') { location.reload(); return; }
+          if (error.status === 409) { location.replace(resultUrl); return; }
+          ui.notice(errorMessage(error), 'danger', '#checkout-error');
+          pay.disabled = false;
+          pay.textContent = original;
+        }
+      };
+    } catch (error) {
+      summary.replaceChildren(el('p','content-error',errorMessage(error)));
+      actions.prepend(link('Thử lại', location.href));
+    }
+  }
+  let timer, checking = false, remaining = 6;
+  async function refresh(manual = false) {
+    if (checking) return;
+    checking = true;
+    clearTimeout(timer);
+    const root = $('#payment-result-status');
+    const actions = $('#result-actions');
+    const button = $('#refresh-order');
+    const note = $('#result-updated');
+    button.disabled = true;
+    button.textContent = 'Đang kiểm tra…';
+    note.textContent = 'Đang lấy trạng thái mới nhất…';
+    try {
+      const order = await api.billing.order(orderId);
+      const info = describe(order);
+      root.replaceChildren(el('h2', '', info.label), el('p', 'payment-hint', info.hint), ...details(order));
+      actions.replaceChildren();
+      if (order.invoice_id) actions.append(receiptButton(order.invoice_id));
+      if (info.action) actions.append(link(info.action, 'checkout.html?order_id=' + encodeURIComponent(order.id), true));
+      actions.append(historyLink());
+      billingUI.addCancel(actions, order, () => location.reload());
+      const time = new Date().toLocaleTimeString('vi-VN');
+      note.textContent = 'Đã kiểm tra lúc ' + time + ' · ' + info.label;
+      if (manual) ui.toast('Đã kiểm tra lúc ' + time + '. ' + info.label + '.');
+      if (info.state === 'paid') ui.refreshQuota().catch(() => {});
+      if (info.state === 'waiting' && remaining > 0) {
+        remaining--;
+        note.textContent += '. Tự kiểm tra lại sau 5 giây.';
+        timer = setTimeout(() => refresh(), 5000);
+      }
+    } catch (error) {
+      root.replaceChildren(el('h2', '', 'Chưa thể kiểm tra đơn hàng'), el('p','content-error',errorMessage(error)));
+      actions.replaceChildren(historyLink());
+      note.textContent = 'Hãy thử lại hoặc mở lịch sử thanh toán.';
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Kiểm tra lại trạng thái';
+      checking = false;
+    }
+  }
+  (async () => {
+    if (!await ui.initWorkspace()) return;
+    if (!orderId) {
+      const root = $(resultPage ? '#payment-result-status' : '#checkout-summary');
+      root.replaceChildren(el('h2', '', 'Không xác định được đơn hàng'),
+        el('p', '', 'Mở lịch sử thanh toán và chọn đơn hàng cần kiểm tra.'));
+      $(resultPage ? '#result-actions' : '#checkout-actions').replaceChildren(historyLink());
+      if (resultPage) $('#refresh-order').hidden = true;
+      return;
+    }
+    if (resultPage) {
+      $('#refresh-order').onclick = () => refresh(true);
+      await refresh();
+    } else await checkout();
+    window.addEventListener('pagehide', () => clearTimeout(timer));
+    window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
   })();
 })();

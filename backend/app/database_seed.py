@@ -1,5 +1,6 @@
 """Idempotent seed. Run: flask --app wsgi seed-plans"""
 import click
+from flask import current_app
 from flask.cli import with_appcontext
 from sqlalchemy import select
 from app.extensions import db
@@ -20,6 +21,9 @@ def seed_plans():
             db.session.add(Plan(code=code,name=name,quota_bytes=quota,price_vnd=price,
                                 duration_days=days,is_active=True))
     db.session.commit()
+    if current_app.config['LOCAL_ADMIN']:
+        from app.services.auth_service import seed_local_admin
+        seed_local_admin()
     click.echo('Default plans are present (existing data left unchanged).')
 
 
