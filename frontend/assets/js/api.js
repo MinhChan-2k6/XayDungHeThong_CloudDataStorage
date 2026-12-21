@@ -1,4 +1,3 @@
-/** CloudDS API contract v1: cookies HttpOnly + CSRF; no mock accounts or fake files. */
 (() => {
   'use strict';
   const BASE = '/api/v1';

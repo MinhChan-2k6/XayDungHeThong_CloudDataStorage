@@ -1,4 +1,4 @@
 # Docker Compose v2.20+ (Docker Desktop). Run from the project root.
-name: cloudds-v3
+name: cloudds
 include:
   - ./deploy/local/compose.yaml

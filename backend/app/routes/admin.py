@@ -63,7 +63,6 @@ def add_admin():
 @api.get('/admin/payments')
 @admin_required
 def admin_payments():
-    # Read only. Payment status is still determined by the existing VNPay flow.
     page, size = pagination()
     query = (select(Payment, Order, Plan.name, Invoice.invoice_no)
              .join(Order, Order.id == Payment.order_id)

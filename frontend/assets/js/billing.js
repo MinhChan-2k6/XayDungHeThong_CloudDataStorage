@@ -1,4 +1,3 @@
-/** Shared order labels, receipt dialog and billing history. */
 (() => {
   'use strict';
   const {api, ui} = window.CloudDS;

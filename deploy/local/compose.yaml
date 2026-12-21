@@ -1,5 +1,5 @@
 # From the repository root: docker compose up -d --build
-name: cloudds-v3
+name: cloudds
 services:
   setup:
     image: python:3.12-slim

@@ -1,4 +1,3 @@
-/** Shared UI for public home and authenticated workspace. */
 (() => {
   'use strict';
   const app = window.CloudDS = window.CloudDS || {};
@@ -36,7 +35,6 @@
     if ($('#quota-label')) $('#quota-label').textContent = quota ? `${fmtBytes(used)} / ${fmtBytes(quota)} đã dùng` : 'Chưa có thông tin dung lượng';
     if ($('#plan-name')) $('#plan-name').textContent = (planName || 'Gói đang dùng').toLocaleUpperCase('vi-VN');
     if ($('#plan-quota')) $('#plan-quota').textContent = fmtBytes(quota);
-    // Reveal the whole sidebar quota block only AFTER all real API values are set.
     $('.sidebar-storage')?.setAttribute('data-quota-state', 'ready');
   }
   async function refreshQuota() {
@@ -44,7 +42,6 @@
     updateQuota(summary.storage, summary.subscription?.plan_name || summary.subscription?.plan_code);
     return summary;
   }
-  // Older workspace HTML can still have a link to the public landing page.
   const workspaceHome = $('.drive-brand a.brand');
   if (workspaceHome) {
     const dashboard = '/pages/dashboard.html';
@@ -79,17 +76,14 @@
       if (!user?.id) throw new Error('API /auth/me thiếu dữ liệu tài khoản.');
       if ($('#workspace-status')) $('#workspace-status').textContent = user.full_name || user.email || '';
 
-      // ===== HIỂN THỊ ẢNH ĐẠI DIỆN =====
       if ($('#account')) {
         const account = $('#account');
 
-        // Hiển thị chữ cái nếu chưa có avatar
         account.textContent = (
           user.full_name || user.email || '?'
         ).trim().split(/\s+/).slice(-2)
           .map(w => w[0]?.toUpperCase() || '').join('');
 
-        // Hiển thị ảnh nếu người dùng đã có avatar
         if (user.has_avatar) {
           const img = document.createElement('img');
 
@@ -106,12 +100,10 @@
           img.src = '/api/v1/users/me/avatar';
         }
       }
-      // ===== KẾT THÚC AVATAR =====
       // Admin navigation stays hidden in HTML until the server confirms role=admin.
       const adminLink = $('[data-nav="admin"]');
       if (adminLink) adminLink.hidden = user.role !== 'admin';
       try { await refreshQuota(); } catch (error) {
-        // Do not show the placeholder or a fabricated Free plan when quota fails.
         const section = $('.sidebar-storage');
         if (section?.getAttribute('data-quota-state') !== 'ready') {
           if ($('#quota-label')) $('#quota-label').textContent = 'Không tải được thông tin dung lượng';
@@ -147,7 +139,6 @@
       return null;
     }
   }
-  // Homepage: preserve old animations, mobile navigation, but never fabricate API responses.
   if (document.querySelector('.site-header')) {
     const nav = $('#main-navigation'), toggle = $('.menu-toggle');
     const closeMenu = () => { nav?.classList.remove('is-open'); toggle?.setAttribute('aria-expanded', 'false'); };

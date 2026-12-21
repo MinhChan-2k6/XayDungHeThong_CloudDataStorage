@@ -34,4 +34,3 @@ class Config:
     VNPAY_HASH_SECRET = os.getenv('VNPAY_HASH_SECRET', '')
     VNPAY_PAYMENT_URL = os.getenv('VNPAY_PAYMENT_URL', 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html')
     VNPAY_RETURN_URL = os.getenv('VNPAY_RETURN_URL', '')
-    # Only explicitly allow testing support through application test configuration.

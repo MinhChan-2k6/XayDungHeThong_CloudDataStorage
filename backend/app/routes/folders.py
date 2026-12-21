@@ -70,11 +70,7 @@ def trash_folder(folder_id):
 @api.get('/folders/<folder_id>/breadcrumb')
 @login_required
 def folder_breadcrumb(folder_id):
-    """Return root-to-current ancestor names for an owned, active folder.
-
-    The UI must not crawl the entire folder tree to reconstruct a path.
-    This read-only endpoint does not change any schema or folder metadata.
-    """
+    """Return root-to-current ancestor names for an owned, active folder."""
     user_id = current_user().id
     current_id = require_uuid(folder_id)
     ancestors = []

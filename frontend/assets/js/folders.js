@@ -1,4 +1,3 @@
-/** Folder endpoint wrapper; all ownership and cycle checks must also run in Flask. */
 (() => {
   'use strict';
   const api=window.CloudDS.api;
@@ -10,7 +9,6 @@
     rename: (id, name) => api.patch(endpoint(id),{ name }),
     move: (id, parent) => api.patch(endpoint(id),{ parent_id: parent }),
     trash: id => api.delete(endpoint(id)),
-    // Collect existing folders from GET /folders?parent_id=... (no uncontracted API).
     async destinations(maxDepth=7) {
       const result=[{id:'root',label:'Không gian gốc'}];
       const visited=new Set(['root']);

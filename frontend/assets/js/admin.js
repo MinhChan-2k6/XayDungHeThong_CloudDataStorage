@@ -1,4 +1,3 @@
-/* CloudDS — khu vực quản trị. Không phụ thuộc thư viện biểu đồ hay framework. */
 (() => {
   'use strict';
   const {api,adminData:service} = window.CloudDS;
@@ -273,7 +272,6 @@
     if(innerWidth>940)menu(false);
   });
 
-  // Bảng, bộ lọc và phân trang.
   const empty = msg => `<div class="empty">${icon('search')}${msg}</div>`;
   const table=(headers,rows)=>`<div class="scroll"><table><thead><tr>${headers.map(h=>'<th scope="col">'+h+'</th>').join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
   function select(id,name,options,value) {
