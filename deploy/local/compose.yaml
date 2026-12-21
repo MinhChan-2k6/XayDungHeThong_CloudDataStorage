@@ -102,6 +102,7 @@ services:
         exec sh /app/entrypoint.sh
     environment:
       COOKIE_SECURE: "false"
+      CLOUDDS_LOCAL_ADMIN: "${CLOUDDS_LOCAL_ADMIN:-true}"
       SERVE_FRONTEND: "false"
       CHECK_GARAGE_HEALTH: "true"
       GARAGE_ENDPOINT: http://garage:3900

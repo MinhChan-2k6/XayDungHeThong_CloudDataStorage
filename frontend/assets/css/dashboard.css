@@ -4,6 +4,8 @@ button { color: inherit; } button:disabled { opacity: .5; cursor: wait; }
 .drive-header { height: 88px; display: flex; align-items: center; gap: 30px; padding: 0 30px; position: sticky; top: 0; z-index: 40; background: #f4f6ef; }
 .drive-brand { width: 215px; flex-shrink: 0; display: flex; align-items: center; gap: 8px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 25px; font-weight: 750; letter-spacing: -1px; }
+/* Keep the icon, text and period inside a single native link hit area. */
+.drive-brand > a.brand * { pointer-events: none; }
 .brand-logo { background: var(--color-ink); color: white; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; }
 .brand-period { color: var(--color-accent); margin-left: -8px; }
 .search-box { display: flex; align-items: center; gap: 12px; background: #e8ede1; border: 1px solid transparent; border-radius: 13px; padding: 12px 17px; max-width: 660px; flex: 1; }
@@ -176,4 +178,31 @@ dialog { width: min(440px,calc(100% - 30px)); border: 1px solid #dce5d1; border-
   .checkout-panel { padding:19px; }
   .welcome-banner .banner-art { display:none; }
   .drive-page .search-box kbd { display:none; }
+}
+
+/* Giao dịch và biên nhận */
+.billing-tools, .billing-actions { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.billing-tools { justify-content:flex-end; margin-top:18px; }
+.billing-tools .btn, .billing-entry .btn { padding:9px 14px; font-size:13px; }
+.billing-entry { border:1px solid #dce5da; border-radius:14px; margin:0 0 12px; background:white; }
+.billing-entry .billing-head { display:flex; gap:12px; justify-content:space-between; align-items:center; flex-wrap:wrap; }
+.billing-entry strong { font-size:16px; color:var(--color-ink); }
+.billing-entry p, .payment-note { color:#546858; font-size:13px; overflow-wrap:anywhere; }
+.billing-entry .billing-code { font-size:12px; letter-spacing:.025em; }
+.billing-entry .billing-actions { justify-content:flex-start; margin-top:14px; }
+.status-pill { font-size:12px; font-weight:600; }
+.status-waiting, .status-unconfirmed { background:#fff3d7; color:#865109; }
+.status-issued { color:#20623f; background:#e5f7e7; }
+.payment-hint { color:#455f51; margin:16px 0; line-height:1.6; font-size:14px; }
+.checkout-panel .payment-note { margin:18px 0 0; }
+.checkout-panel > .billing-actions { margin-top:20px; }
+.checkout-panel .billing-actions .btn { margin:0; font-size:13px; padding:11px 15px; }
+.receipt-dialog { border:1px solid #dce5da; border-radius:18px; color:var(--color-ink); width:min(92vw,510px); padding:26px; margin:auto; }
+.receipt-dialog::backdrop { background:rgba(14,36,28,.45); }
+.receipt-dialog h2 { font-size:21px; }
+.receipt-dialog .btn { margin-top:18px; }
+@media(max-width:560px) {
+  .checkout-line { flex-wrap:wrap; gap:5px 12px; }
+  .billing-actions .btn, #result-actions { width:100%; }
+  .billing-tools { justify-content:space-between; }
 }

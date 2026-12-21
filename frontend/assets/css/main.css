@@ -246,7 +246,7 @@ h1, h2, h3 { line-height: 1.2; }
 /* Nút bấm thương hiệu CloudDS */
 .btn-brand {
   background-color: var(--color-ink);
-  color: #fff !important;
+  color: #fff;
   border: none;
   border-radius: 10px;
   padding: 0.6rem 1rem;

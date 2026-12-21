@@ -13,22 +13,9 @@
     const user = await ui.initWorkspace();
     if (!user) return;
 
-    $('#profile-name').value = user.preview
-      ? '' : (user.full_name || '');
-
-    $('#profile-email').value = user.preview
-      ? '' : (user.email || '');
-
+    $('#profile-name').value = user.full_name || '';
+    $('#profile-email').value = user.email || '';
     $('#profile-role').value = user.role || '—';
-
-    if (user.preview) {
-      document.querySelectorAll(
-        '#profile-form input, #password-form input, ' +
-        '#profile-form button, #password-form button'
-      ).forEach(input => input.disabled = true);
-
-      return;
-    }
 
     // ===== XỬ LÝ ẢNH ĐẠI DIỆN =====
 

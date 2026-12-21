@@ -7,10 +7,12 @@
   <link rel="stylesheet" href="../assets/vendor/bootstrap/bootstrap.min.css">
   <link rel="stylesheet" href="../assets/css/main.css">
   <link rel="stylesheet" href="../assets/css/components.css">
-  <link rel="stylesheet" href="../assets/css/dashboard.css">
-  <script src="../assets/js/api.js" defer></script><script src="../assets/js/ui.js" defer></script>
+  <link rel="stylesheet" href="../assets/css/dashboard.css?v=18">
+  <script src="../assets/js/api.js?v=14" defer></script><script src="../assets/js/ui.js?v=18" defer></script>
   
-  <script src="../assets/js/files.js" defer></script>
+  <script src="../assets/js/folders.js?v=14" defer></script>
+  <script src="../assets/js/files.js?v=14" defer></script>
+  <link rel="stylesheet" href="../assets/css/files.css?v=14">
 </head>
 <body class="drive-page" data-page="files">
   <a class="skip-link" href="#workspace">Đến nội dung chính</a>
@@ -18,7 +20,7 @@
   <header class="drive-header">
     <div class="drive-brand">
       <button class="icon-button mobile-menu" id="menu-toggle" type="button" aria-label="Mở menu" aria-expanded="false" aria-controls="sidebar"><svg class="icon" aria-hidden="true"><use href="#icon-menu"></use></svg></button>
-      <a href="../index.html" class="brand" aria-label="CloudDS trang chủ"><span class="brand-logo"><svg class="icon" aria-hidden="true"><use href="#icon-cloud"></use></svg></span>CloudDS<span class="brand-period">.</span></a>
+      <a href="/pages/dashboard.html" class="brand" aria-label="CloudDS trang chủ"><span class="brand-logo"><svg class="icon" aria-hidden="true"><use href="#icon-cloud"></use></svg></span>CloudDS<span class="brand-period">.</span></a>
     </div>
     <form class="search-box" role="search" id="global-search-form"><svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg><input id="global-search" type="search" placeholder="Tìm tệp hoặc thư mục…" aria-label="Tìm tệp và thư mục"><kbd>/</kbd></form>
     <div class="header-actions"><span class="workspace-status" id="workspace-status" aria-live="polite"></span><a class="avatar" id="account" href="profile.html" aria-label="Thông tin tài khoản">?</a><button class="icon-button" id="logout" type="button" title="Đăng xuất" aria-label="Đăng xuất"><svg class="icon" aria-hidden="true"><use href="#icon-logout"></use></svg></button></div>
@@ -43,11 +45,15 @@
   </aside>
   <main class="drive-main" id="workspace">
     <div id="global-notice" class="alert alert-warning" role="status" hidden></div>
-    <div class="page-heading"><div><p class="page-eyebrow">KHÔNG GIAN CỦA BẠN</p><h1 id="page-title">Tệp của tôi</h1><p id="page-subtitle">Tải lên, quản lý và sắp xếp tệp và thư mục.</p></div></div>
+    <div class="page-heading"><div><p class="page-eyebrow">KHÔNG GIAN CỦA BẠN</p><h1 id="page-title">Tệp của tôi</h1><p id="page-subtitle">Chọn một thư mục trên đường dẫn hoặc nhấn “Đi đến” để nhập đường dẫn.</p></div></div>
     
-<section class="workspace-toolbar"><div class="breadcrumb-line" id="folder-breadcrumb"><a href="files.html">Tệp của tôi</a></div><div class="toolbar-actions"><button class="btn btn-light-outline btn-sm" id="create-folder" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg> Thư mục mới</button><button class="btn btn-brand btn-sm" id="upload-button" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-upload"></use></svg> Tải lên</button><input type="file" id="upload-input" multiple hidden></div></section>
+<section class="workspace-toolbar"><div class="path-bar">
+  <nav class="breadcrumb-line" id="folder-breadcrumb" aria-label="Đường dẫn thư mục"></nav>
+  <button id="open-path" type="button" class="small-action" title="Nhập đường dẫn thư mục"><svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg>Đi đến</button>
+</div><div class="toolbar-actions"><button class="btn btn-light-outline btn-sm" id="create-folder" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg> Thư mục mới</button><button class="btn btn-brand btn-sm" id="upload-button" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-upload"></use></svg> Tải lên</button><input type="file" id="upload-input" multiple hidden></div></section>
 <div class="upload-status" id="upload-status" hidden role="status"></div>
-<div class="files-section" id="files-zone"><div class="section-row files-toolbar"><div><h2 id="files-title">Danh sách tệp và thư mục</h2><span class="result-count" id="result-count"></span></div><div class="view-controls"><label for="sort" class="visually-hidden">Sắp xếp</label><select class="form-select form-select-sm" id="sort"><option value="created_at:desc">Mới nhất</option><option value="name:asc">Tên A–Z</option><option value="name:desc">Tên Z–A</option><option value="size_bytes:desc">Dung lượng</option></select></div></div><div id="file-error" class="alert alert-danger" hidden></div><div id="file-list" class="file-list"><p class="content-muted">Đang tải dữ liệu…</p></div><div class="empty-state" id="empty-state" hidden><svg class="icon" aria-hidden="true"><use href="#icon-folder"></use></svg><h3>Thư mục đang trống.</h3><p>Thêm tệp hoặc tạo thư mục mới để bắt đầu.</p></div><div class="pager" id="files-pagination" hidden><button class="btn btn-light-outline btn-sm" id="page-prev" type="button">Trước</button><span id="page-indicator"></span><button class="btn btn-light-outline btn-sm" id="page-next" type="button">Tiếp</button></div></div>
+<div class="files-section" id="files-zone"><div class="section-row files-toolbar"><div><h2 id="files-title">Danh sách tệp và thư mục</h2><span class="result-count" id="result-count"></span></div><div class="view-controls"><label for="sort" class="visually-hidden">Sắp xếp</label><select class="form-select form-select-sm" id="sort"><option value="created_at:desc">Mới nhất</option><option value="name:asc">Tên A–Z</option><option value="name:desc">Tên Z–A</option><option value="size_bytes:desc">Dung lượng</option></select></div></div><div id="file-error" class="alert alert-danger" hidden></div><div class="file-columns" aria-hidden="true"><span>Tên</span><span>Dung lượng</span><span>Cập nhật</span><span>Thao tác</span></div>
+<div id="file-list" class="file-list"><p class="content-muted">Đang tải dữ liệu…</p></div><div class="empty-state" id="empty-state" hidden><svg class="icon" aria-hidden="true"><use href="#icon-folder"></use></svg><h3>Thư mục đang trống.</h3><p>Thêm tệp hoặc tạo thư mục mới để bắt đầu.</p></div><div class="pager" id="files-pagination" hidden><button class="btn btn-light-outline btn-sm" id="page-prev" type="button">Trước</button><span id="page-indicator"></span><button class="btn btn-light-outline btn-sm" id="page-next" type="button">Tiếp</button></div></div>
 <div class="modal" id="item-modal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form id="item-form"><div class="modal-header"><h2 class="modal-title fs-5" id="item-modal-title">Nhập thông tin</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng" id="item-modal-x"></button></div><div class="modal-body"><label for="item-name" class="form-label" id="item-name-label">Tên</label><input class="form-control" id="item-name" maxlength="255" autocomplete="off" required><p class="text-danger mt-2 small" role="alert" id="item-modal-error"></p></div><div class="modal-footer"><button type="button" class="btn btn-light-outline" id="item-cancel">Hủy</button><button type="submit" class="btn btn-brand" id="item-confirm">Lưu</button></div></form></div></div></div>
 
     <p class="workspace-footnote">CloudDS · Một nơi cho mọi tệp của bạn.</p>

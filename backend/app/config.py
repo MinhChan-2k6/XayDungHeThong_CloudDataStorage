@@ -13,6 +13,7 @@ def get_bool(name, default=False):
 
 class Config:
     SECRET_KEY = os.getenv('SECRET_KEY', '')
+    LOCAL_ADMIN = get_bool('CLOUDDS_LOCAL_ADMIN')
     SERVE_FRONTEND = get_bool('SERVE_FRONTEND', False)
     CHECK_GARAGE_HEALTH = get_bool('CHECK_GARAGE_HEALTH', False)
     SQLALCHEMY_DATABASE_URI = os.getenv('DATABASE_URL', '')

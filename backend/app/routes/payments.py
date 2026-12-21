@@ -14,8 +14,10 @@ from app.utils.validators import json_object
 @api.post('/payments/vnpay/checkout')
 @login_required
 def checkout():
-    order = order_for_user(current_user().id, json_object().get('order_id'))
-    url = create_checkout(current_user().id, order, request.remote_addr)
+    data = json_object()
+    order = order_for_user(current_user().id, data.get('order_id'))
+    url = create_checkout(current_user().id, order, request.remote_addr,
+                          expected_plan=data.get('plan_id'), expected_amount=data.get('amount_vnd'))
     return ok({'order_id':order.id,'checkout_url':url})
 
 

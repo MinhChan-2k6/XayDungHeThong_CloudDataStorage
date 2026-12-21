@@ -11,9 +11,10 @@ def current_user():
     if hasattr(g, 'cloudds_user'):
         return g.cloudds_user
     from app.models import User
+    from app.services.auth_service import account_active
     user_id = session.get('user_id')
     user = db.session.get(User, user_id) if user_id else None
-    if user is None or user.status != 'active':
+    if not account_active(user):
         if user_id:
             session.clear()
         raise APIError(401, 'UNAUTHENTICATED', 'Vui lòng đăng nhập để tiếp tục.')
