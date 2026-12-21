@@ -1,4 +1,4 @@
-"""Initial CloudDS schema: nine tables matching docs/03-database-erd.md.
+"""Initial CloudDS schema.
 
 Revision ID: 0001_initial
 Revises: None

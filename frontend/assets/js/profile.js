@@ -17,7 +17,6 @@
     $('#profile-email').value = user.email || '';
     $('#profile-role').value = user.role || '—';
 
-    // ===== XỬ LÝ ẢNH ĐẠI DIỆN =====
 
     const avatarInput = document.getElementById('avatar-input');
     const avatarPreview = document.getElementById('avatar-preview');
@@ -70,7 +69,6 @@
 
       restoreAvatar();
 
-      // Chọn ảnh và xem trước bằng FileReader
       avatarInput.addEventListener('change', function () {
 
         const file = this.files[0];
@@ -118,7 +116,6 @@
         reader.readAsDataURL(file);
       });
 
-      // Lưu ảnh đại diện
       avatarSave.addEventListener('click', async () => {
 
         if (!selectedAvatar) {
@@ -154,7 +151,6 @@
         }
       });
 
-      // Xóa ảnh đại diện
       avatarRemove.addEventListener('click', async () => {
 
         if (!confirm('Bạn có muốn xóa ảnh đại diện?')) return;
@@ -181,7 +177,6 @@
       });
     }
 
-    // ===== CẬP NHẬT HỌ VÀ TÊN =====
 
     $('#profile-form').addEventListener('submit', async ev => {
 
@@ -209,7 +204,6 @@
       }
     });
 
-    // ===== ĐỔI MẬT KHẨU =====
 
     $('#password-form').addEventListener('submit', async ev => {
 

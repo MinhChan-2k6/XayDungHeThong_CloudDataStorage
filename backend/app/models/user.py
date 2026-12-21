@@ -4,7 +4,6 @@ from app.extensions import db
 from sqlalchemy.dialects import mysql
 from app.utils.validators import iso
 
-# Preserve the exact MySQL 8 numeric/time types defined in the approved ERD.
 POS_BIG = db.BigInteger().with_variant(mysql.BIGINT(unsigned=True), 'mysql')
 POS_INT = db.Integer().with_variant(mysql.INTEGER(unsigned=True), 'mysql')
 DATETIME6 = db.DateTime().with_variant(mysql.DATETIME(fsp=6), 'mysql')
@@ -24,7 +23,6 @@ class User(db.Model):
     id = db.Column(db.CHAR(36), primary_key=True, default=uid)
     full_name = db.Column(db.String(100), nullable=False)
 
-    # Lưu ảnh đại diện
     avatar = db.Column(
         db.LargeBinary().with_variant(mysql.MEDIUMBLOB(), 'mysql'),
         nullable=True

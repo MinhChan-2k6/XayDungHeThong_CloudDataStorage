@@ -1,4 +1,3 @@
-/** Public plan list and authenticated upgrade flow; price/quota are never hardcoded. */
 (() => {
   'use strict';
   const app = window.CloudDS, ui = app.ui;

@@ -1,4 +1,4 @@
-// Các hàm dùng chung cho trang quản trị. Ngày báo cáo tính theo giờ Việt Nam.
+// Ngày báo cáo tính theo giờ Việt Nam.
 (() => {
   'use strict';
   const app = window.CloudDS = window.CloudDS || {};
@@ -15,7 +15,6 @@
     }
   }
 
-  // Backend kiểm tra quyền trên từng API quản trị.
   async function load() {
     const {user:me} = await app.api.get('/auth/me');
     if (me?.role !== 'admin' || me.status !== 'active') {

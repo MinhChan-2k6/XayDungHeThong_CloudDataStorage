@@ -1,4 +1,3 @@
-/** Shared registration and sign-in UI, with validation and real API calls. */
 (() => {
   "use strict";
   const form = document.querySelector("#auth-form");
@@ -160,7 +159,6 @@
         ? { full_name: fields.name.value.trim().replace(/\s+/g, " "), email: fields.email.value.trim().toLowerCase(), password: fields.password.value }
         : { email: fields.username.value.trim().toLowerCase(), password: fields.password.value };
       const result = await (isRegister ? window.CloudDS.api.post("/auth/register", data) : window.CloudDS.api.post("/auth/login", data));
-      // Only proceed after the real server confirms registration/sign-in.
       if (!isRegister) window.CloudDS.api.clearCsrf();
       if (fields.password) fields.password.value = "";
       if (fields.confirmPassword) fields.confirmPassword.value = "";

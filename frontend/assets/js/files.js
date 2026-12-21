@@ -1,4 +1,3 @@
-/** Files + trash real operations over /api/v1; no fake local Blob data. */
 (() => {
   'use strict';
   const app = window.CloudDS, api=app.api, ui=app.ui, $=ui.$;
@@ -238,7 +237,6 @@
         container.append(ui.el('span', 'breadcrumb-divider', '/'), ui.el('span', '', 'Kết quả tìm kiếm'));
       }
     } catch (error) {
-      // Never pretend we know the folder path if ownership, deletion or lookup fails.
       container.replaceChildren();
       const root = ui.el('a', '', 'Tệp của tôi'); root.href = 'files.html';
       container.append(root, ui.el('span', 'breadcrumb-divider', '/'),

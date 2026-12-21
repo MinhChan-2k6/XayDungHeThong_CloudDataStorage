@@ -1,4 +1,3 @@
-/* Scoped to files.html and trash.html */
 #workspace {min-width:0;animation-fill-mode:backwards}
 #item-modal .modal-dialog {min-height:0}
 #item-modal.is-visible {overscroll-behavior:contain}
