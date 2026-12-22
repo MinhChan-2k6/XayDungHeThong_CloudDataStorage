@@ -26,7 +26,7 @@ services:
       MYSQL_ROOT_PASSWORD_FILE: /run/cloudds/root_password
     command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
     volumes:
-      - mysql_data:/var/lib/mysql
+      - mysql_storage:/var/lib/mysql
       - mysql_config:/run/cloudds:ro
     healthcheck:
       test:
@@ -137,7 +137,7 @@ services:
       start_period: 15s
 
 volumes:
-  mysql_data:
+  mysql_storage:
   garage_meta:
   garage_data:
   mysql_config:
