@@ -40,22 +40,31 @@ def read_env():
     return values
 
 
-def credentials(runtime):
-    if ENV.exists():
-        values = read_env()
-    else:
-        # Refuse to silently replace keys if a previous installation lost its .env.
-        if runtime and any((runtime / f).is_file() for f in FILES):
-            raise SystemExit("Restore the original deploy/local/.env for these volumes.")
-        values = {key: secrets.token_hex(32) for key in KEYS}
-        values["GARAGE_ACCESS_KEY"] = "GK" + secrets.token_hex(16)
-        values.update(WEB_PORT="8080", GARAGE_ADMIN_PORT="3904",
-                      VNPAY_TMN_CODE="", VNPAY_HASH_SECRET="", VNPAY_RETURN_URL="",
-                      VNPAY_PAYMENT_URL="https://sandbox.vnpayment.vn/paymentv2/vpcpay.html")
-        with ENV.open("x", encoding="ascii", newline="\n") as out:
-            out.write("# Keep this private file with the existing Docker volumes.\n")
-            out.writelines(f"CLOUDDS_{key}={value}\n" for key, value in values.items())
-        print("Created deploy/local/.env.")
+def recover_keys(runtime):
+    """Read existing service keys, checking the copies shared by several services."""
+    values = {}
+    for filename, key in FILES.items():
+        path = runtime / filename
+        if not path.exists():
+            continue
+        if not path.is_file() or path.is_symlink():
+            raise SystemExit(f"Invalid {filename}. Restore the original deploy/local/.env.")
+        value = path.read_text(encoding="utf-8")
+        # Restore only values that round-trip safely as a single unquoted dotenv field.
+        if not re.fullmatch(r"[A-Za-z0-9_./+=:-]+", value):
+            raise SystemExit(f"Cannot restore CLOUDDS_{key} automatically. Copy the original deploy/local/.env.")
+        if key in values and values[key] != value:
+            raise SystemExit(f"Conflicting copies of CLOUDDS_{key}. Check the Docker volumes before restarting.")
+        values[key] = value
+    if values or (runtime / "garage/garage.toml").exists():
+        missing = [key for key in KEYS if key not in values]
+        if missing:
+            raise SystemExit("Incomplete configuration volumes. Restore the original deploy/local/.env. "
+                             "Missing: " + ", ".join(missing))
+    return values
+
+
+def validate_keys(values):
     for key in KEYS:
         value = values.get(key, "")
         if not value or "\x00" in value:
@@ -65,29 +74,57 @@ def credentials(runtime):
             raise SystemExit(f"CLOUDDS_{key} must contain 64 hex characters.")
     if len(values["FLASK_SECRET"]) < 32 or "REPLACE" in values["FLASK_SECRET"]:
         raise SystemExit("Invalid CLOUDDS_FLASK_SECRET.")
+
+
+def credentials(runtime):
+    if ENV.exists():
+        values = read_env()
+        validate_keys(values)
+        return values
+
+    saved = recover_keys(runtime) if runtime else {}
+    if saved:
+        values = {key: saved[key] for key in KEYS}
+    else:
+        values = {key: secrets.token_hex(32) for key in KEYS}
+        values["GARAGE_ACCESS_KEY"] = "GK" + secrets.token_hex(16)
+    validate_keys(values)
+    values.update(WEB_PORT="8080", GARAGE_ADMIN_PORT="3904",
+                  VNPAY_TMN_CODE="", VNPAY_HASH_SECRET="", VNPAY_RETURN_URL="",
+                  VNPAY_PAYMENT_URL="https://sandbox.vnpayment.vn/paymentv2/vpcpay.html")
+    with ENV.open("x", encoding="ascii", newline="\n") as out:
+        out.write("# Keep this private file with the existing Docker volumes.\n")
+        out.writelines(f"CLOUDDS_{key}={value}\n" for key, value in values.items())
+    if saved:
+        print("Restored MySQL, Flask and Garage keys from Docker volumes to deploy/local/.env. "
+              "Reconfigure VNPay and any custom ports if needed.")
+    else:
+        print("Created deploy/local/.env.")
     return values
 
 
-def garage_config():
+def garage_config(runtime):
     # A failed short-form Docker bind mount may have left an empty directory.
     if CONFIG.is_dir():
         try:
             CONFIG.rmdir()  # Only succeeds for an empty directory.
         except OSError:
             raise SystemExit(f"Expected a TOML file, found a non-empty or busy directory: {CONFIG}")
+    source = CONFIG
     if not CONFIG.exists():
-        template = TEMPLATE.read_text(encoding="utf-8-sig")
-        tomllib.loads(template)
-        with CONFIG.open("x", encoding="utf-8", newline="\n") as out:
-            out.write(template)
-        print("Created garage/config/garage.local.toml.")
+        previous = runtime / "garage/garage.toml" if runtime else None
+        source = previous if previous and previous.is_file() else TEMPLATE
     # Keep a pre-existing standalone TOML intact. Docker uses its own copy.
-    config = CONFIG.read_text(encoding="utf-8-sig")
+    config = source.read_text(encoding="utf-8-sig")
     config = re.sub(r"(?m)^[ \t]*(?:rpc_secret|admin_token)(?:_file)?[ \t]*=.*$", "", config)
     parsed = tomllib.loads(config)
     for name in ("metadata_dir", "data_dir", "s3_api", "admin"):
         if name not in parsed:
             raise SystemExit(f"Missing {name} in garage/config/garage.local.toml.")
+    if source != CONFIG:
+        with CONFIG.open("x", encoding="utf-8", newline="\n") as out:
+            out.write(config)
+        print("Created garage/config/garage.local.toml.")
     return config
 
 
@@ -108,7 +145,7 @@ def main():
     parser.add_argument("--runtime", type=Path, help="Docker service volume parent")
     runtime = parser.parse_args().runtime
     os.umask(0o077)
-    config = garage_config()
+    config = garage_config(runtime)
     values = credentials(runtime)
     if runtime:
         for filename, key in FILES.items():

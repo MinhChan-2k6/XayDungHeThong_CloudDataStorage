@@ -1,4 +1,18 @@
-# PHẦN 1: CÀI ĐẶT LẦN ĐẦU
+# PHẦN 1: HỆ THỐNG CLOUDDS (CLOUD DATA STORAGE)
+
+## Giới thiệu tổng quan
+- CloudDS (Cloud Data Storage) là hệ thống lưu trữ dữ liệu đám mây, cho phép người dùng quản lý thư mục, tải lên, tải xuống, khôi phục tệp từ thùng rác và theo dõi dung lượng lưu trữ thông qua giao diện web. Hệ thống được đóng gói và điều phối hoàn toàn bằng Docker Compose (compose.yaml, deploy/local/compose.yaml), kết hợp giữa Apache (máy chủ web/reverse proxy), Python Backend (quản lý API và nghiệp vụ), MySQL (lưu trữ dữ liệu có cấu trúc), và Garage (kho lưu trữ đối tượng tương thích chuẩn S3).
+- Ngoài các tính năng lưu trữ cốt lõi, hệ thống còn hỗ trợ phân quyền người dùng/quản trị viên, quản lý hồ sơ cá nhân, theo dõi hạn mức dung lượng (quota), và tích hợp luồng mua gói dịch vụ, xuất hóa đơn, thanh toán trực tuyến qua cổng VNPay Sandbox.
+
+## Giới thiệu về thành viên
+|-----------------------------------------------------|
+|  SST   |       MSSV      |        Họ và tên         |
+|--------|-----------------|--------------------------|
+|   1    |    2451012017   |      Phạm Minh Chấn      |
+|   2    |    2451012116   |  Nguyễn Thị Huyền Trang  |  
+|-----------------------------------------------------|
+
+# PHẦN 2: CÀI ĐẶT LẦN ĐẦU
 
 ## Bước 1: Cài đặt phần mềm
 Cài đặt các phần mềm sau:
@@ -92,10 +106,10 @@ sau khi tạo tài khoản và xác mình qua Email đăng ký thì nó sẽ g�
 Đăng nhập qua địa chỉ HTTPS của ngrok. Vào **Gói dịch vụ → Chọn gói → Thanh toán bằng VNPay Sandbox**. Chỉ dùng thẻ thử nghiệm. Sau khi hoàn tất, mở **Thanh toán** để kiểm tra trạng thái đơn, biên nhận và dung lượng mới.
 *Thẻ thanh toán demo gửi qua mail, ví dụ trông như sau:
 Thông tin thẻ thanh toán thử nghiệm:
-        Ngân hàng	               NCB
-        Số thẻ	                   9704198526191432198
-        Tên chủ thẻ	               NGUYEN VAN A
-        Ngày phát hành	           07/15
+        Ngân hàng	              NCB
+        Số thẻ	                 9704198526191432198
+        Tên chủ thẻ	           NGUYEN VAN A
+        Ngày phát hành	        07/15
         Mật khẩu OTP	           123456
 
 ## Lưu ý
